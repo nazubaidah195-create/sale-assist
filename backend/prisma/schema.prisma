@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  org_id       String         @id @default(uuid())
+  org_name     String
+  invite_code  String         @unique
+  users        User[]
+  channelGroups ChannelGroup[]
+  channels     Channel[]
+}
+
+model User {
+  user_id       String        @id @default(uuid())
+  phone         String        @unique
+  password_hash String
+  org_id        String?
+  role          String        @default("MEMBER") // ADMIN or MEMBER
+  organization  Organization? @relation(fields: [org_id], references: [org_id])
+}
+
+model ChannelGroup {
+  group_id      String       @id @default(uuid())
+  org_id        String
+  group_name    String
+  funnel_config String       // JSON serialized string
+  organization  Organization @relation(fields: [org_id], references: [org_id])
+  channels      Channel[]
+}
+
+model Channel {
+  channel_id       String          @id @default(uuid())
+  group_id         String
+  org_id           String
+  channel_name     String
+  business_context String
+  status           String          @default("ACTIVE") // ACTIVE or DISABLED
+  group            ChannelGroup    @relation(fields: [group_id], references: [group_id])
+  organization     Organization    @relation(fields: [org_id], references: [org_id])
+  targets          MonthlyTarget[]
+  records          DailyRecord[]
+}
+
+model MonthlyTarget {
+  target_id     String   @id @default(uuid())
+  channel_id    String
+  month         String   // format: YYYY-MM
+  target_amount Float
+  channel       Channel  @relation(fields: [channel_id], references: [channel_id])
+
+  @@unique([channel_id, month])
+}
+
+model DailyRecord {
+  record_id       String   @id @default(uuid())
+  channel_id      String
+  record_date     DateTime
+  sales_amount    Float
+  refund_amount   Float
+  funnel_data     String   // JSON serialized string
+  business_remark String?
+  channel         Channel  @relation(fields: [channel_id], references: [channel_id])
+
+  @@unique([channel_id, record_date])
+}
