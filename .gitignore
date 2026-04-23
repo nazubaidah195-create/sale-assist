@@ -7,3 +7,5 @@ backend/prisma/dev.db
 backend/prisma/dev.db-journal
 frontend/dist/
 backend/dist/
+backend/dev.db
+backend/dev.db-journal
